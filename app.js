@@ -143,7 +143,7 @@ function tabs(cur) {
   const c = $("#tabs [aria-current]"); if (c) $("#tabs").scrollLeft = c.offsetLeft - 60;
   $("#who").replaceChildren(me ? h("a", { class: "btn", href: "#/you" }, face(me.name), h("span", { class: "hide-s" }, me.name)) : h("a", { class: "btn", href: "#/you" }, "Sign in"));
 }
-async function status() { info = { players: 0, supply: 0, listings: 0, orders: 0, rules: [], max: 0, version: CFG.version, up: Date.now(), ...await api("status") }; const n = info.name || CFG.name; $("#name").textContent = n; document.title = n; sky(info.time ?? 5000, info.storm); return info; }
+async function status() { info = { players: 0, supply: 0, listings: 0, orders: 0, rules: [], max: 0, version: CFG.version, up: Date.now(), ...await api("status") }; if (CLOUD && CFG.address) info.address = CFG.address; const n = info.name || CFG.name; $("#name").textContent = n; document.title = n; sky(info.time ?? 5000, info.storm); return info; }
 /** Shown wherever the server being asleep gets in the way. */
 async function sleeping(say = "The server is asleep") {
   const p = CLOUD ? await api("power").catch(() => null) : null, busy = p && ["starting", "loading", "preparing", "pending", "restarting"].includes(p.state);
@@ -181,6 +181,7 @@ PAGES[""] = async r => {
   const players = () => on.replaceChildren(h("h1", {}, info.online.length === 0 ? "Nobody's on right now" : info.online.length === 1 ? "1 player is on" : `${info.online.length} players are on`),
     info.online.length ? h("div", { class: "row", style: "gap:8px 16px" }, info.online.slice(0, 60).map(p => person(p.name))) : h("p", {}, "Join and have the place to yourself."),
     info.address ? h("div", { class: "row" }, h("input", { class: "grow", readonly: true, value: info.address, "aria-label": "Server address", onfocus: e => e.target.select() }), h("button", { class: "go", onclick: act(async () => { try { await navigator.clipboard.writeText(info.address); } catch { const i = on.querySelector("input"); i.select(); document.execCommand("copy"); } }, "Address copied") }, "Copy address")) : null,
+    CFG.bedrockPort && CFG.bedrockAddress && CFG.bedrockAddress !== info.address ? h("p", { class: "soft" }, `That one is for Java. On phones and consoles use ${CFG.bedrockAddress}, port ${CFG.bedrockPort}.`) : null,
     h("p", { class: "soft" }, `Java Edition ${info.version}, up to ${info.max} players.`));
   const hist = async () => { const d = await api("history?range=" + range); ch.replaceChildren(h("div", { class: "stack" }, chart("Players online", d.map(p => [p[0], p[1]]), v => String(Math.round(v)), { min: 0, span: 3 }), choose([["24h", "Last day"], ["7d", "Last week"], ["30d", "Last month"]], range, v => { range = v; hist(); }, "Time range"))); };
   players(); await hist().catch(() => {});

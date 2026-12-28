@@ -23,7 +23,7 @@ main > section { min-height: 190vh; display: flex; align-items: center; padding:
 /* title screen */
 #title { min-height: 100svh; align-items: end; justify-content: center; padding-bottom: clamp(120px, 17vh, 170px); margin-bottom: 70vh; }
 .menu { width: min(460px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; position: relative; }
-.menu > :first-child, .menu > .wide { grid-column: 1 / -1; }
+.menu:not(.two) > :first-child, .menu > .wide { grid-column: 1 / -1; }
 .stone { font: 27px/1 Pixel, Text; letter-spacing: .02em; color: #fff; text-shadow: 3px 3px 0 #2a2a2a; text-decoration: none; text-align: center; cursor: pointer; background: url(https://cdn.jsdelivr.net/gh/InventivetalentDev/minecraft-assets@26.3/assets/minecraft/textures/block/stone.png) 0 0/48px, url(ui-stone.png) 0 0/48px; image-rendering: pixelated; border: 3px solid #000; box-shadow: inset 3px 3px 0 #ffffff70, inset -3px -5px 0 #00000080; padding: 13px 14px 15px; min-height: 54px; border-radius: 0; display: grid; place-items: center; overflow-wrap: anywhere; }
 .stone:hover { box-shadow: inset 0 0 0 99px #5a6cd05c, inset 3px 3px 0 #ffffff70; color: #ffffa0; border-color: #fff; }
 .stone small { font: 15px/1.2 Text; letter-spacing: 0; text-shadow: 1px 1px 0 #222; display: block; }

@@ -3,7 +3,7 @@
 window.LEDGE = {
   api: "https://tczktpysguyjkrxvkkli.supabase.co/functions/v1/ledge",                // the go-between, when the site lives away from the server
   name: "Ledge SMP",
-  address: "ledge.exaroton.me", // what players type into Minecraft, like "play.example.com"
+  address: "ledge.prnio.com", // what players type into Minecraft, like "play.example.com"
   bedrockAddress: "ledge.exaroton.me", // for phones and consoles, which can't use every kind of address. Blank means the same one
   dashboard: "",          // blank means http://<address>:25565/dashboard
   version: "26.3",

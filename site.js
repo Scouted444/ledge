@@ -48,14 +48,16 @@ let site = structuredClone(CFG), live = null, prices = null, sales = [], splash 
 function words(text) { const p = el("p"), s = el("span"); for (const w of String(text || "").split(/(\/[a-z]+)/i)) s.append(/^\/[a-z]+$/i.test(w) ? el("b", w, "cmd") : w); p.append(s); return p; }
 const rows = l => { const u = el("ul", null, "tab"); for (const [a, b, c] of l) { const i = el("li"); if (c) i.append(pic(c)); i.append(el("span", a), el("b", b)); u.append(i); } return u; };
 function button(label, href, note) { const b = el(href ? "a" : "button", null, "stone"); if (href) { b.href = href; if (/^http/.test(href)) b.rel = "noopener"; } else b.type = "button"; const s = el("span", label); if (note) s.append(el("small", note)); b.append(s); return b; }
-function copy() {
-  const a = address(), b = button(a ? "Copy server address" : "Opening soon", null, a || null);
-  if (a) b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(a); } catch { const i = el("input"); i.value = a; document.body.append(i); i.select(); document.execCommand("copy"); i.remove(); } b.firstChild.firstChild.textContent = "Copied"; setTimeout(() => { b.firstChild.firstChild.textContent = "Copy server address"; }, 1600); });
+/** Phones and consoles can need a different address from Java, and then each gets its own button. */
+const phone = () => { const b = CFG.bedrockPort && CFG.bedrockAddress; return b && b !== address() ? b : ""; };
+function copy(a, name) {
+  const b = button(a ? name : "Opening soon", null, a || null);
+  if (a) b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(a); } catch { const i = el("input"); i.value = a; document.body.append(i); i.select(); document.execCommand("copy"); i.remove(); } b.firstChild.firstChild.textContent = "Copied"; setTimeout(() => { b.firstChild.firstChild.textContent = name; }, 1600); });
   return b;
 }
-const address = () => site.address || (live && live.address) || CFG.address || (live && !CFG.api && location.host.replace(/:25565$/, "")) || "";
+const address = () => site.address || (CFG.api && CFG.address) || (live && live.address) || CFG.address || (live && !CFG.api && location.host.replace(/:25565$/, "")) || "";
 const board = () => site.dashboard && safe(site.dashboard) || (live || CFG.api ? "dashboard/" : site.address ? `http://${site.address.includes(":") ? site.address : site.address + ":25565"}/dashboard` : null);
-function menu() { const m = el("div", null, "menu"); m.append(copy()); const l = []; if (board()) l.push(button("Dashboard", board())); for (const k of (site.links || []).slice(0, 4)) if (k.label && safe(k.url)) l.push(button(k.label, safe(k.url))); if (l.length % 2) l.at(-1).classList.add("wide"); m.append(...l); return m; }
+function menu() { const m = el("div", null, "menu"); const two = phone(); m.append(copy(address(), two ? "Copy Java" : "Copy server address")); const l = []; if (two) { m.append(copy(two, "Copy Bedrock")); m.classList.add("two"); } if (board()) l.push(button("Dashboard", board())); for (const k of (site.links || []).slice(0, 4)) if (k.label && safe(k.url)) l.push(button(k.label, safe(k.url))); if (l.length % 2) l.at(-1).classList.add("wide"); m.append(...l); return m; }
 
 let stops = [];
 function build() {
@@ -122,7 +124,7 @@ const json = async u => { const r = await fetch(u); if (!r.ok) throw 0; return r
 async function home(first) { // the game server itself is serving this page
   const s = await json(API + "status"); if (!Array.isArray(s?.online)) throw 0; bossNow = s.asleep ? null : s.boss || null; tick();
   const was = live && live.online.length + closed + !!live.asleep; live = s; closed = !!s.closed;
-  if (first) { const [o, p, q] = await Promise.all([json(API + "site"), json(API + "prices").catch(() => []), json(API + "sales").catch(() => [])]); if (parent === self) site = merge(site, o); if (!site.address && s.address) site.address = s.address; if (!CFG.api && s.name) site.name = s.name; prices = new Map(p.map(x => [x.id, x.price])); sales = q; apply(); }
+  if (first) { const [o, p, q] = await Promise.all([json(API + "site"), json(API + "prices").catch(() => []), json(API + "sales").catch(() => [])]); if (parent === self) site = merge(site, o); if (!site.address && s.address) site.address = CFG.api && CFG.address || s.address; if (!CFG.api && s.name) site.name = s.name; prices = new Map(p.map(x => [x.id, x.price])); sales = q; apply(); }
   else { sales = await json(API + "sales").catch(() => sales); hud(); if (site.sky === "server") W?.sky("server", s.time); if (was !== s.online.length + closed + !!s.asleep) { const h = $(".hint"); if (h) h.textContent = closed ? "Closed for maintenance" : s.asleep ? "The server is asleep. Start it from the dashboard" : s.online.length ? `${s.online.length} playing right now` : "Nobody's on. Be first."; } }
   setTimeout(() => home().catch(() => setTimeout(() => home().catch(() => {}), 30000)), 15000);
 }
