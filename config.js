@@ -6,7 +6,7 @@ window.LEDGE = {
   address: "ledge.prnio.com", // what players type into Minecraft, like "play.example.com"
   bedrockAddress: "ledge.exaroton.me", // for phones and consoles, which can't use every kind of address. Blank means the same one
   dashboard: "",          // blank means http://<address>:25565/dashboard
-  version: "26.3",
+  version: "26.4.1",
   bedrockPort: 19132,     // for phones and consoles, through Geyser. 0 hides it
   logo: "gold",           // gold, diamond, amethyst, copper, stone or emerald
   sky: "server",          // server (follows the game), day, sunset or night

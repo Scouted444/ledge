@@ -4,7 +4,7 @@ if (location.hash.startsWith("#/")) location.replace("dashboard/" + location.has
 
 const $ = s => document.querySelector(s), W = window.World, calm = matchMedia("(prefers-reduced-motion: reduce)");
 const el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
-if (!W) document.body.classList.add("flatland");
+if (!W) document.body.classList.add("flatland", "drawn"); setTimeout(() => document.body.classList.add("drawn", "known"), 4500); // never wait longer than this to show the island
 
 // ---- items ----
 const ICON = { title: "grass_block", sell: "emerald", crates: "chest", wheel: "target", knight: "diamond_sword", king: "golden_helmet", market: "writable_book", afk: "amethyst_shard", jump: "elytra", join: "oak_door" };
@@ -52,12 +52,18 @@ function button(label, href, note) { const b = el(href ? "a" : "button", null, "
 const phone = () => { const b = CFG.bedrockPort && CFG.bedrockAddress; return b && b !== address() ? b : ""; };
 function copy(a, name) {
   const b = button(a ? name : "Opening soon", null, a || null);
-  if (a) b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(a); } catch { const i = el("input"); i.value = a; document.body.append(i); i.select(); document.execCommand("copy"); i.remove(); } b.firstChild.firstChild.textContent = "Copied"; setTimeout(() => { b.firstChild.firstChild.textContent = name; }, 1600); });
+  if (a) b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(a); } catch { const i = el("input"); i.value = a; document.body.append(i); i.select(); document.execCommand("copy"); i.remove(); } b.firstChild.firstChild.textContent = "Copied"; b.classList.add("done"); clearTimeout(b.later); b.later = setTimeout(() => { b.firstChild.firstChild.textContent = name; b.classList.remove("done"); }, 1600); });
   return b;
 }
 const address = () => site.address || (CFG.api && CFG.address) || (live && live.address) || CFG.address || (live && !CFG.api && location.host.replace(/:25565$/, "")) || "";
 const board = () => site.dashboard && safe(site.dashboard) || (live || CFG.api ? "dashboard/" : site.address ? `http://${site.address.includes(":") ? site.address : site.address + ":25565"}/dashboard` : null);
-function menu() { const m = el("div", null, "menu"); const two = phone(); m.append(copy(address(), two ? "Copy Java" : "Copy server address")); const l = []; if (two) { m.append(copy(two, "Copy Bedrock")); m.classList.add("two"); } if (board()) l.push(button("Dashboard", board())); for (const k of (site.links || []).slice(0, 4)) if (k.label && safe(k.url)) l.push(button(k.label, safe(k.url))); if (l.length % 2) l.at(-1).classList.add("wide"); m.append(...l); return m; }
+function menu(port) { const m = el("div", null, "menu"); const two = phone(); m.append(copy(address(), two ? "Copy Java" : "Copy server address")); const l = []; if (two) { const b = copy(two, "Copy Bedrock"); if (port) b.firstChild.append(el("small", "port " + CFG.bedrockPort)); m.append(b); m.classList.add("two"); } if (board()) l.push(button("Dashboard", board())); for (const k of (site.links || []).slice(0, 4)) if (k.label && safe(k.url)) l.push(button(k.label, safe(k.url))); if (l.length % 2) l.at(-1).classList.add("wide"); m.append(...l); return m; }
+
+/** The line under the buttons: how the server is doing. Before it answers, only the way down. */
+function status(text) {
+  const n = $("#now"); if (!n) return; const s = live, on = s ? !s.asleep && !closed : text === undefined ? null : !/offline/.test(text);
+  n.className = on == null ? "" : on ? "on" : "off_"; n.firstChild.textContent = text ?? (!s ? "" : closed ? "Closed for maintenance" : s.asleep ? "The server is asleep" : s.online.length ? `${s.online.length} playing right now` : "Nobody's on. Be first.");
+}
 
 let stops = [];
 function build() {
@@ -65,7 +71,7 @@ function build() {
   stops = ["title", ...on, "join"];
   document.title = site.name || "Minecraft server";
   const t = el("section"); t.id = "title"; const inner = el("div"); inner.style.width = "min(460px,100%)"; const m = menu();
-  t.append(el("h1", site.name, "off")); inner.append(m); if (live) { const n = live.online.length; inner.append(el("p", closed ? "Closed for maintenance" : live.asleep ? "The server is asleep. Start it from the dashboard" : n ? `${n} playing right now` : "Nobody's on. Be first.", "hint")); } else inner.append(el("p", "Scroll to look around", "hint")); t.append(inner, el("span", `Minecraft Java ${live?.version || site.version || ""}${CFG.bedrockPort ? " and Bedrock" : ""}`, "corner l"), el("span", "Not an official Minecraft product", "corner r")); out.push(t);
+  t.append(el("h1", site.name, "off")); { const n = el("p"); n.id = "now"; const d = el("span"), w = el("span", "Scroll"); w.append(el("i", " to look around")); d.append(w); n.append(el("span"), d); inner.append(m, n); } t.append(inner, el("span", `Minecraft Java ${live?.version || site.version || ""}${CFG.bedrockPort ? " and Bedrock" : ""}`, "corner l"), el("span", "Not an official Minecraft product", "corner r")); out.push(t);
   for (const k of on) {
     const s = el("section", null, "stop" + (W && W.side(k) > 0 ? " r" : "")), b = el("div", null, "say"); s.id = k;
     b.append(el("h2", site.stops[k].title), words(site.stops[k].text));
@@ -74,10 +80,10 @@ function build() {
     s.append(b); out.push(s);
   }
   const f = el("section"); f.id = "fall"; for (const x of site.falling || []) if (x.title) { const b = el("div", null, "say"), h = el("h2"); const i = el("span", null, "slot"); i.append(pic(x.icon || FELL[x.title] || "feather")); h.append(i, x.title); b.append(h, words(x.text)); f.append(b); } out.push(f);
-  const j = el("section"), b = el("div", null, "say"); j.id = "join"; b.append(el("h2", site.joinTitle || "Join"), words(site.joinText === "Add the server in Minecraft: Java Edition and type /menu when you're in." ? CFG.joinText : site.joinText), menu()); if (address() && CFG.bedrockPort) b.append(rows([["Java", address(), "grass_block"], ["Bedrock", CFG.bedrockAddress || address(), "bedrock"], ["Bedrock port", CFG.bedrockPort, "compass"]]));
+  const j = el("section"), b = el("div", null, "say"); j.id = "join"; b.append(el("h2", site.joinTitle || "Join"), words(site.joinText === "Add the server in Minecraft: Java Edition and type /menu when you're in." ? CFG.joinText : site.joinText), menu(true)); if (address() && CFG.bedrockPort && !phone()) b.append(rows([["Address", address(), "grass_block"], ["Bedrock port", CFG.bedrockPort, "compass"]]));
   const r = site.rules || []; if (r.length) { const d = el("details"), o = el("ol"); d.append(el("summary", "Rules")); o.append(...r.map(x => el("li", x))); d.append(o); b.append(d); }
   { const p = el("p", "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Backup textures: ", "fine"), link = (t, h) => { const a = el("a", t); a.href = h; a.rel = "noopener"; return a; }; p.append(link("Trailers Vision", "https://modrinth.com/resourcepack/trailers-vision"), " by DiamondIsntHere and Roxtro, edited, ", link("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/")); j.append(b, p); } out.push(j);
-  main.replaceChildren(...out);
+  main.replaceChildren(...out); status();
   $("#bar").style.setProperty("--n", stops.length - 1); $("#bar").replaceChildren(...stops.slice(1).map(k => { const a = el("a"); a.href = "#" + k; const n = k === "join" ? "Join" : site.stops[k].title; a.setAttribute("aria-label", n); a.tip = [n]; a.append(pic(ICON[k])); a.addEventListener("click", e => { e.preventDefault(); scrollTo({ top: centre(k), behavior: calm.matches ? "auto" : "smooth" }); }); return a; }));
   let sp = $("#splash"); if (!sp) { sp = el("div"); sp.id = "splash"; document.body.append(sp); }
   const list = (site.splashes || []).filter(Boolean); if (!list.includes(splash)) splash = list[Math.random() * list.length | 0] || ""; sp.textContent = splash;
@@ -105,7 +111,7 @@ function move() {
   W?.go(u); document.body.classList.toggle("top", u < .3); document.body.classList.toggle("down", u > stops.length - 1.6);
   document.querySelectorAll(".stop").forEach((e, k) => e.firstChild.style.setProperty("--o", Math.max(0, Math.min(1, 1.9 - Math.abs(u - k - 1) * 3.4))));
   const b = $("#bar"); [...b.children].forEach((a, k) => k + 1 === near ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")); b.style.setProperty("--xp", Math.min(100, y / Math.max(1, document.documentElement.scrollHeight - innerHeight) * 100));
-  const edge = Math.max(0, 1 - u * 2.4); $("#splash").style.opacity = edge; $("#splash").hidden = edge === 0 || !splash; $("#log").style.opacity = u > stops.length - 1.4 || innerWidth < 1100 || W && W.side(stops[near]) < 0 ? 0 : 1; $("#board").style.opacity = W && W.side(stops[near]) > 0 ? 0 : 1;
+  const edge = Math.max(0, 1 - u * 2.4); $("#splash").style.opacity = edge; $("#splash").hidden = edge === 0 || !splash; $("#log").style.opacity = u < .5 || u > stops.length - 1.4 || innerWidth < 1100 || W && W.side(stops[near]) < 0 ? 0 : 1; $("#board").style.opacity = u < .5 || u > stops.length - 1.95 || W && W.side(stops[near]) > 0 ? 0 : 1; // out of the way on the title screen and while falling
 }
 $("#mark").addEventListener("click", e => { e.preventDefault(); scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); });
 addEventListener("scroll", move, { passive: true }); addEventListener("resize", move);
@@ -125,11 +131,11 @@ async function home(first) { // the game server itself is serving this page
   const s = await json(API + "status"); if (!Array.isArray(s?.online)) throw 0; bossNow = s.asleep ? null : s.boss || null; tick();
   const was = live && live.online.length + closed + !!live.asleep; live = s; closed = !!s.closed;
   if (first) { const [o, p, q] = await Promise.all([json(API + "site"), json(API + "prices").catch(() => []), json(API + "sales").catch(() => [])]); if (parent === self) site = merge(site, o); if (!site.address && s.address) site.address = CFG.api && CFG.address || s.address; if (!CFG.api && s.name) site.name = s.name; prices = new Map(p.map(x => [x.id, x.price])); sales = q; apply(); }
-  else { sales = await json(API + "sales").catch(() => sales); hud(); if (site.sky === "server") W?.sky("server", s.time); if (was !== s.online.length + closed + !!s.asleep) { const h = $(".hint"); if (h) h.textContent = closed ? "Closed for maintenance" : s.asleep ? "The server is asleep. Start it from the dashboard" : s.online.length ? `${s.online.length} playing right now` : "Nobody's on. Be first."; } }
+  else { sales = await json(API + "sales").catch(() => sales); hud(); if (site.sky === "server") W?.sky("server", s.time); if (was !== s.online.length + closed + !!s.asleep) status(); }
   setTimeout(() => home().catch(() => setTimeout(() => home().catch(() => {}), 30000)), 15000);
 }
-async function away() { if (!address()) return; const s = await json("https://api.mcsrvstat.us/3/" + encodeURIComponent(address())); $(".hint").textContent = s.online ? (s.players?.online ? `${s.players.online} playing right now` : "Nobody's on. Be first.") : "The server is offline right now"; }
+async function away() { if (!address()) return; const s = await json("https://api.mcsrvstat.us/3/" + encodeURIComponent(address())); status(s.online ? (s.players?.online ? `${s.players.online} playing right now` : "Nobody's on. Be first.") : "The server is offline"); }
 apply();
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-home(true).catch(() => away().catch(() => {}));
+home(true).catch(() => away().catch(() => {})).finally(() => document.body.classList.add("known"));
 }

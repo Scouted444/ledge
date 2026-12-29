@@ -247,7 +247,7 @@ const clock = () => mode === "day" ? 5200 : mode === "sunset" ? 12050 : mode ===
 
 const persp = (f, asp, n, r, X, Y, Z, e, sx, sy) => { const A = (r + n) / (n - r), B = 2 * r * n / (n - r), x = [...X, -dot(X, e)], y = [...Y, -dot(Y, e)], z = [...Z, -dot(Z, e)], m = new Float32Array(16); for (let i = 0; i < 4; i++) { m[i * 4] = x[i] * f / asp - z[i] * sx; m[i * 4 + 1] = y[i] * f - z[i] * sy; m[i * 4 + 2] = z[i] * A + (i === 3 ? B : 0); m[i * 4 + 3] = -z[i]; } return m; };
 const ONE = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-let last = 0, slow = 0, ratio = Math.min(devicePixelRatio || 1, innerWidth < 760 ? 1.75 : 2);
+let seen = false, last = 0, slow = 0, ratio = Math.min(devicePixelRatio || 1, innerWidth < 760 ? 1.75 : 2);
 function frame(ms) {
   running = false;
   const real = last ? (ms - last) / 1000 : .016, dt = Math.min(.12, real); if (last && ms - last > 45 && ms - last < 400) slow++; else slow = Math.max(0, slow - .2); last = ms;
@@ -299,6 +299,7 @@ function frame(ms) {
     gl.bindVertexArray(logo.vao); gl.drawElements(gl.TRIANGLES, logo.n, gl.UNSIGNED_INT, 0);
   }
   gl.bindVertexArray(null);
+  if (logo && !seen) { seen = true; document.body.classList.add("drawn"); } // the page keeps the sky plain until there's something to see
   if (shown && (!calm.matches || Math.abs(su - u) > .001)) kick();
 }
 function kick() { if (!running && shown) { running = true; requestAnimationFrame(frame); } }
